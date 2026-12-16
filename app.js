@@ -47,18 +47,21 @@ function render(list) {
     gamesEl.innerHTML = '<div class="empty">No games match your search.</div>';
     return;
   }
-  gamesEl.innerHTML = list.map(game => {
+  window.ps5RenderedGames = list;\n  gamesEl.innerHTML = list.map(game => {
     const totalCheats = game.versions.reduce((sum, version) => sum + version.cheats.length, 0);
     const localCover = './images/' + encodeURIComponent(game.titleId || "") + '.webp';
     const cover = game.cover || localCover;
-    const versions = game.versions.map((version, index) => {
+    const renderVersionPanel = version => {
       const cheats = Array.isArray(version.cheats) ? version.cheats : [];
       const preview = cheats.slice(0,4).map(c =>
         '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
       ).join("");
       const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
-      return '<details class="version-panel"'+(game.versions.length === 1 ? ' open' : '')+'><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
-    }).join("");
+      return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
+    };
+    const versions = game.versions.length === 1
+      ? renderVersionPanel(game.versions[0])
+      : '<button class="versions-trigger" type="button" data-game-index="'+list.indexOf(game)+'">View '+game.versions.length+' versions <span>＋</span></button>';
     return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+totalCheats+' cheats · '+escapeHtml(game.titleId || "Title ID unavailable")+' · '+game.versions.length+' '+(game.versions.length === 1 ? 'version' : 'versions')+'</span></div></div></div></div><div class="version-list">'+versions+'</div></article>';
   }).join("");
 }
@@ -187,7 +190,31 @@ async function start() {
   }
 }
 
-searchEl.addEventListener("input", () => {
+
+// Multi-version games open their version list in a separate modal window.
+gamesEl.addEventListener("click", event => {
+  const trigger = event.target.closest(".versions-trigger");
+  if (!trigger) return;
+  const game = (window.ps5RenderedGames || [])[Number(trigger.dataset.gameIndex)];
+  if (!game) return;
+  const dialog = document.createElement("dialog");
+  dialog.className = "versions-dialog";
+  const panels = game.versions.map(version => {
+    const cheats = Array.isArray(version.cheats) ? version.cheats : [];
+    const preview = cheats.slice(0,4).map(c =>
+      '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
+    ).join("");
+    const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
+    return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
+  }).join("");
+  dialog.innerHTML = '<div class="dialog-head"><div><h2>'+escapeHtml(game.name)+'</h2><p>'+escapeHtml(game.titleId || "")+' · '+game.versions.length+' versions · '+game.versions.reduce((sum,v)=>sum+(v.cheats||[]).length,0)+' cheats</p></div><button class="dialog-close" type="button" aria-label="Close">×</button></div><div class="dialog-versions">'+panels+'</div>';
+  document.body.appendChild(dialog);
+  dialog.showModal();
+  dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => dialog.remove(), {once:true});
+});
+\nsearchEl.addEventListener("input", () => {
   const q = searchEl.value.trim().toLowerCase();
   render(catalog.map(g => ({...g, versions: g.versions.filter(v => [v.version,...(v.cheats||[]).map(c=>c.name)].join(" ").toLowerCase().includes(q) || [g.name,g.titleId].join(" ").toLowerCase().includes(q))})).filter(g => g.versions.length));
 });
