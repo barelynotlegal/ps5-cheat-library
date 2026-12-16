@@ -21,7 +21,8 @@ function render(list) {
     ).join("");
     const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
     const download = '<a class="button primary" href="'+escapeHtml(game.file)+'" download>Download JSON ↓</a>';
-    return '<article class="game-card"><div class="game-head"><div><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="pill">'+escapeHtml(game.titleId)+'</span><span class="pill">v'+escapeHtml(game.version || "Unknown")+'</span></div></div><span class="cheat-count">'+cheats.length+' CHEATS</span></div><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions">'+download+'<a class="button secondary" href="'+escapeHtml(game.file)+'" target="_blank" rel="noopener">View file</a></div></article>';
+    const cover = './images/' + encodeURIComponent(game.titleId) + '.webp';
+    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="this.hidden=true"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="pill">'+escapeHtml(game.titleId)+'</span><span class="pill">v'+escapeHtml(game.version || "Unknown")+'</span></div></div></div><span class="cheat-count">'+cheats.length+' CHEATS</span></div><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions">'+download+'<a class="button secondary" href="'+escapeHtml(game.file)+'" target="_blank" rel="noopener">View file</a></div></article>';
   }).join("");
 }
 
