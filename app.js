@@ -21,8 +21,9 @@ function render(list) {
     ).join("");
     const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
     const download = '<a class="button primary" href="'+escapeHtml(game.file)+'" download>Download JSON ↓</a>';
-    const cover = './images/' + encodeURIComponent(game.titleId) + '.webp';
-    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="this.hidden=true"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+cheats.length+' cheats · '+escapeHtml(game.titleId)+' · v'+escapeHtml(game.version || "Unknown")+'</span></div></div></div></div><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions">'+download+'<a class="button secondary" href="'+escapeHtml(game.file)+'" target="_blank" rel="noopener">View file</a></div></article>';
+    const localCover = './images/' + encodeURIComponent(game.titleId) + '.webp';
+    const cover = game.cover || localCover;
+    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+cheats.length+' cheats · '+escapeHtml(game.titleId)+' · v'+escapeHtml(game.version || "Unknown")+'</span></div></div></div></div><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions">'+download+'<a class="button secondary" href="'+escapeHtml(game.file)+'" target="_blank" rel="noopener">View file</a></div></article>';
   }).join("");
 }
 
@@ -32,6 +33,32 @@ const knownTitleNames = {
   "PPSA10965": "Pacific Drive"
 };
 let titleNames = {...knownTitleNames};
+let titleCovers = {};
+
+async function loadCoverDatabase(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return;
+    const games = await response.json();
+    for (const game of games) {
+      if (!game.cover) continue;
+      const ids = [game.titleId, ...(Array.isArray(game.allTitleIds) ? game.allTitleIds : [])];
+      for (const rawId of ids) {
+        const id = String(rawId || "").trim().toUpperCase().replace(/_00$/, "");
+        if (/^(PPSA\\d{5}|CUSA\\d{5})$/.test(id)) titleCovers[id] ||= game.cover;
+      }
+    }
+  } catch (error) {
+    console.warn("Cover database unavailable; using local artwork if present.", error);
+  }
+}
+
+async function loadArtworkDatabases() {
+  await Promise.all([
+    loadCoverDatabase("https://raw.githubusercontent.com/sharpemu/sharpemu-site/main/src/data/games.json"),
+    loadCoverDatabase("https://raw.githubusercontent.com/sharpemu/sharpemu-site/main/src/data/ps4-games.json")
+  ]);
+}
 
 function validText(value) {
   if (typeof value !== "string") return "";
@@ -90,7 +117,7 @@ async function loadGame(entry) {
 
 async function start() {
   try {
-    await loadTitleDatabase();
+    await Promise.all([loadTitleDatabase(), loadArtworkDatabases()]);
     const response = await fetch(cheatsApiUrl, {headers: {"Accept": "application/vnd.github+json"}});
     if (!response.ok) throw new Error("GitHub couldn't list the cheats folder ("+response.status+").");
     const files = await response.json();
