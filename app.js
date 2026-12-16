@@ -48,7 +48,6 @@ function render(list) {
     return;
   }
   window.ps5RenderedGames = list;\n  gamesEl.innerHTML = list.map(game => {
-    const totalCheats = game.versions.reduce((sum, version) => sum + version.cheats.length, 0);
     const localCover = './images/' + encodeURIComponent(game.titleId || "") + '.webp';
     const cover = game.cover || localCover;
     const renderVersionPanel = version => {
@@ -62,7 +61,7 @@ function render(list) {
     const versions = game.versions.length === 1
       ? renderVersionPanel(game.versions[0])
       : '<button class="versions-trigger" type="button" data-game-index="'+list.indexOf(game)+'">View '+game.versions.length+' versions <span>＋</span></button>';
-    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+totalCheats+' cheats · '+escapeHtml(game.titleId || "Title ID unavailable")+' · '+game.versions.length+' '+(game.versions.length === 1 ? 'version' : 'versions')+'</span></div></div></div></div><div class="version-list">'+versions+'</div></article>';
+    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+escapeHtml(game.titleId || "Title ID unavailable")+'</span></div></div></div></div><div class="version-list">'+versions+'</div></article>';
   }).join("");
 }
 
