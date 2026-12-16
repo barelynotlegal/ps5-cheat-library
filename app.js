@@ -64,16 +64,24 @@ function validText(value) {
   if (typeof value !== "string") return "";
   const text = value.trim();
   if (!text || text === "-" || text.toLowerCase() === "unknown") return "";
-  // Some PS5 cheat files store the content ID as the game name.
-  if (/^(?:PSA)?PPSA?\\d{5}_00-/i.test(text) || /^PPSA\\d{5}(?:_00)?$/i.test(text)) return "";
+  // Cheat files sometimes put the content ID in the name field, occasionally missing the first P.
+  if (/^(?:P?PSA|PPSA)\\d{5}_00-/i.test(text) || /^(?:PPSA|CUSA)\\d{5}(?:_00)?$/i.test(text)) return "";
   return text;
 }
 
 function getTitleId(data, filename) {
   const fromData = typeof data.id === "string" ? data.id.trim() : "";
-  const dataMatch = fromData.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5})(?:_00)?\\b/i);
-  const fileMatch = filename.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5})(?:_00)?\\b/i);
-  return (dataMatch || fileMatch)?.[0].replace(/_00$/i, "").toUpperCase() || "";
+  const fromName = typeof data.name === "string" ? data.name.trim() : "";
+  const candidates = [fromData, fromName, filename];
+  for (const candidate of candidates) {
+    const match = candidate.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5}|PSA\\d{5})(?:_00)?\\b/i);
+    if (match) {
+      let id = match[0].replace(/_00$/i, "").toUpperCase();
+      if (/^PSA\\d{5}$/.test(id)) id = "P" + id;
+      return id;
+    }
+  }
+  return "";
 }
 
 async function loadTitleDatabase() {
@@ -107,7 +115,8 @@ async function loadGame(entry) {
     name,
     titleId,
     version: data.version || "Unknown",
-    file: "./" + file,
+    file: entry.download_url,
+    cover: titleCovers[titleId] || "",
     cheats: mods.map(mod => ({
       name: mod.name || "Unnamed cheat",
       patches: Array.isArray(mod.memory) ? mod.memory.length : 0
