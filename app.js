@@ -45,7 +45,7 @@ async function loadCoverDatabase(url) {
       const ids = [game.titleId, ...(Array.isArray(game.allTitleIds) ? game.allTitleIds : [])];
       for (const rawId of ids) {
         const id = String(rawId || "").trim().toUpperCase().replace(/_00$/, "");
-        if (/^(PPSA\\d{5}|CUSA\\d{5})$/.test(id)) titleCovers[id] ||= game.cover;
+        if (/^(PPSA\d{5}|CUSA\d{5})$/.test(id)) titleCovers[id] ||= game.cover;
       }
     }
   } catch (error) {
@@ -65,7 +65,7 @@ function validText(value) {
   const text = value.trim();
   if (!text || text === "-" || text.toLowerCase() === "unknown") return "";
   // Cheat files sometimes put the content ID in the name field, occasionally missing the first P.
-  if (/^(?:P?PSA|PPSA)\\d{5}_00-/i.test(text) || /^(?:PPSA|CUSA)\\d{5}(?:_00)?$/i.test(text)) return "";
+  if (/^(?:P?PSA|PPSA)\d{5}_00-/i.test(text) || /^(?:PPSA|CUSA)\d{5}(?:_00)?$/i.test(text)) return "";
   return text;
 }
 
@@ -74,10 +74,10 @@ function getTitleId(data, filename) {
   const fromName = typeof data.name === "string" ? data.name.trim() : "";
   const candidates = [fromData, fromName, filename];
   for (const candidate of candidates) {
-    const match = candidate.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5}|PSA\\d{5})(?:_00)?\\b/i);
+    const match = candidate.match(/\b(?:CUSA\d{5}|PPSA\d{5}|PSA\d{5})(?:_00)?\b/i);
     if (match) {
       let id = match[0].replace(/_00$/i, "").toUpperCase();
-      if (/^PSA\\d{5}$/.test(id)) id = "P" + id;
+      if (/^PSA\d{5}$/.test(id)) id = "P" + id;
       return id;
     }
   }
@@ -88,12 +88,12 @@ async function loadTitleDatabase() {
   try {
     const response = await fetch(titleDatabaseUrl);
     if (!response.ok) return;
-    const rows = (await response.text()).split(/\\r?\\n/);
+    const rows = (await response.text()).split(/\r?\n/);
     for (const row of rows.slice(1)) {
-      const columns = row.split("\\t");
+      const columns = row.split("\t");
       const id = (columns[1] || "").trim().toUpperCase();
       const name = (columns[3] || "").trim();
-      if (/^PPSA\\d{5}$/.test(id) && name && name !== "Title Name") {
+      if (/^PPSA\d{5}$/.test(id) && name && name !== "Title Name") {
         titleNames[id] ||= name;
       }
     }
@@ -110,7 +110,7 @@ async function loadGame(entry) {
   const file = entry.path.split("/").map(encodeURIComponent).join("/");
   const titleId = getTitleId(data, entry.name);
   const storedName = validText(data.name);
-  const name = storedName || titleNames[titleId] || titleId || entry.name.replace(/\\.json$/i, "");
+  const name = storedName || titleNames[titleId] || titleId || entry.name.replace(/\.json$/i, "");
   return {
     name,
     titleId,
