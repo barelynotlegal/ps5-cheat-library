@@ -57,7 +57,7 @@ function render(list) {
         '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span></div>'
       ).join("");
       const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
-      return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
+      return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><button class="button secondary zip-download" type="button" data-file="'+escapeHtml(version.file)+'" data-game="'+escapeHtml(game.name)+'" data-version="'+escapeHtml(version.version || "Unknown")+'">Download ZIP ↓</button><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
     };
     const versions = game.versions.length === 1
       ? renderVersionPanel(game.versions[0])
@@ -205,7 +205,7 @@ gamesEl.addEventListener("click", event => {
       '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span></div>'
     ).join("");
     const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
-    return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
+    return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><button class="button secondary zip-download" type="button" data-file="'+escapeHtml(version.file)+'" data-game="'+escapeHtml(game.name)+'" data-version="'+escapeHtml(version.version || "Unknown")+'">Download ZIP ↓</button><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
   }).join("");
   dialog.innerHTML = '<div class="dialog-head"><div><h2>'+escapeHtml(game.name)+'</h2><p>'+escapeHtml(game.titleId || "")+' · '+game.versions.length+' versions · '+game.versions.reduce((sum,v)=>sum+(v.cheats||[]).length,0)+' cheats</p></div><button class="dialog-close" type="button" aria-label="Close">×</button></div><div class="dialog-versions">'+panels+'</div>';
   document.body.appendChild(dialog);
@@ -213,6 +213,40 @@ gamesEl.addEventListener("click", event => {
   dialog.querySelector(".dialog-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
+});
+
+document.addEventListener("click", async event => {
+  const button = event.target.closest(".zip-download");
+  if (!button) return;
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Preparing ZIP...";
+  try {
+    if (!window.JSZip) throw new Error("ZIP library did not load. Refresh and try again.");
+    const response = await fetch(button.dataset.file);
+    if (!response.ok) throw new Error("Could not retrieve the cheat JSON file.");
+    const content = await response.blob();
+    const zip = new JSZip();
+    const filename = button.dataset.file.split("/").pop();
+    zip.file(filename, content);
+    const archive = await zip.generateAsync({type:"blob"});
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement("a");
+    link.href = url;
+    const safeGame = (button.dataset.game || "PS5-Cheats").replace(/[^a-z0-9_-]+/gi,"_");
+    const safeVersion = (button.dataset.version || "Unknown").replace(/[^a-z0-9._-]+/g,"_");
+    link.download = safeGame + "_" + safeVersion + ".zip";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    button.textContent = "ZIP ready!";
+  } catch (error) {
+    alert("ZIP download failed: " + error.message);
+    button.textContent = originalText;
+  } finally {
+    button.disabled = false;
+  }
 });
 
 searchEl.addEventListener("input", () => {
