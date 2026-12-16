@@ -161,7 +161,7 @@ async function loadGame(entry) {
     name,
     titleId,
     version: data.version || "Unknown",
-    file: entry.download_url,
+    file: "./" + file,
     cover: titleCovers[titleId] || "",
     cheats: mods.map(mod => ({
       name: mod.name || "Unnamed cheat",
