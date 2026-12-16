@@ -47,7 +47,8 @@ function render(list) {
     gamesEl.innerHTML = '<div class="empty">No games match your search.</div>';
     return;
   }
-  window.ps5RenderedGames = list;\n  gamesEl.innerHTML = list.map(game => {
+  window.ps5RenderedGames = list;
+  gamesEl.innerHTML = list.map(game => {
     const localCover = './images/' + encodeURIComponent(game.titleId || "") + '.webp';
     const cover = game.cover || localCover;
     const renderVersionPanel = version => {
