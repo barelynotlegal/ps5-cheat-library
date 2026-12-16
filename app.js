@@ -26,15 +26,59 @@ function render(list) {
   }).join("");
 }
 
+// Public PS5 title-ID catalogue. If it is unavailable, the library still loads.
+const titleDatabaseUrl = "https://raw.githubusercontent.com/1jtp8sobiu/ps5-pkg/master/PS5_TITLE_ID.tsv";
+const knownTitleNames = {
+  "PPSA10965": "Pacific Drive"
+};
+let titleNames = {...knownTitleNames};
+
+function validText(value) {
+  if (typeof value !== "string") return "";
+  const text = value.trim();
+  if (!text || text === "-" || text.toLowerCase() === "unknown") return "";
+  // Some PS5 cheat files store the content ID as the game name.
+  if (/^(?:PSA)?PPSA?\\d{5}_00-/i.test(text) || /^PPSA\\d{5}(?:_00)?$/i.test(text)) return "";
+  return text;
+}
+
+function getTitleId(data, filename) {
+  const fromData = typeof data.id === "string" ? data.id.trim() : "";
+  const dataMatch = fromData.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5})(?:_00)?\\b/i);
+  const fileMatch = filename.match(/\\b(?:CUSA\\d{5}|PPSA\\d{5})(?:_00)?\\b/i);
+  return (dataMatch || fileMatch)?.[0].replace(/_00$/i, "").toUpperCase() || "";
+}
+
+async function loadTitleDatabase() {
+  try {
+    const response = await fetch(titleDatabaseUrl);
+    if (!response.ok) return;
+    const rows = (await response.text()).split(/\\r?\\n/);
+    for (const row of rows.slice(1)) {
+      const columns = row.split("\\t");
+      const id = (columns[1] || "").trim().toUpperCase();
+      const name = (columns[3] || "").trim();
+      if (/^PPSA\\d{5}$/.test(id) && name && name !== "Title Name") {
+        titleNames[id] ||= name;
+      }
+    }
+  } catch (error) {
+    console.warn("PS5 title-name lookup unavailable; using file metadata.", error);
+  }
+}
+
 async function loadGame(entry) {
   const response = await fetch(entry.download_url);
   if (!response.ok) throw new Error("Could not read " + entry.name);
   const data = await response.json();
   const mods = Array.isArray(data.mods) ? data.mods : [];
   const file = entry.path.split("/").map(encodeURIComponent).join("/");
+  const titleId = getTitleId(data, entry.name);
+  const storedName = validText(data.name);
+  const name = storedName || titleNames[titleId] || titleId || entry.name.replace(/\\.json$/i, "");
   return {
-    name: data.name || entry.name.replace(/\\.json$/i, ""),
-    titleId: data.id || "",
+    name,
+    titleId,
     version: data.version || "Unknown",
     file: "./" + file,
     cheats: mods.map(mod => ({
@@ -46,6 +90,7 @@ async function loadGame(entry) {
 
 async function start() {
   try {
+    await loadTitleDatabase();
     const response = await fetch(cheatsApiUrl, {headers: {"Accept": "application/vnd.github+json"}});
     if (!response.ok) throw new Error("GitHub couldn't list the cheats folder ("+response.status+").");
     const files = await response.json();
