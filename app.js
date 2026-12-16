@@ -33,7 +33,10 @@ const knownTitleNames = {
   "PPSA10965": "Pacific Drive"
 };
 let titleNames = {...knownTitleNames};
-let titleCovers = {};
+let titleCovers = {
+  // Keep a known fallback so this title still resolves if the external catalogue is unavailable.
+  "PPSA10965": "https://image.api.playstation.com/vulcan/ap/rnd/202311/0710/9a4ae9a0fb8d4c549dc109c1be7851ff7b484e7e70af6df3.jpg"
+};
 
 async function loadCoverDatabase(url) {
   try {
