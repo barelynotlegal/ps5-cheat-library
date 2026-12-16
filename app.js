@@ -214,7 +214,8 @@ gamesEl.addEventListener("click", event => {
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => dialog.remove(), {once:true});
 });
-\nsearchEl.addEventListener("input", () => {
+
+searchEl.addEventListener("input", () => {
   const q = searchEl.value.trim().toLowerCase();
   render(catalog.map(g => ({...g, versions: g.versions.filter(v => [v.version,...(v.cheats||[]).map(c=>c.name)].join(" ").toLowerCase().includes(q) || [g.name,g.titleId].join(" ").toLowerCase().includes(q))})).filter(g => g.versions.length));
 });
