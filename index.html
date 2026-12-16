@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>PS5 Cheat Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">PS5</span><span>CHEAT LIBRARY</span></a>
+    <span class="top-note">COMMUNITY CHEAT DATABASE</span>
+  </header>
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">PLAYSTATION 5 · CHEAT DATABASE</p>
+      <h1>Find your <span>next advantage.</span></h1>
+      <p class="intro">Browse game-specific cheat files and download them for your PS5 setup.</p>
+      <label class="searchbox">
+        <span aria-hidden="true">⌕</span>
+        <input id="search" type="search" placeholder="Search games, title IDs..." autocomplete="off">
+        <kbd>/</kbd>
+      </label>
+      <div class="filters">
+        <span id="game-count">Loading library…</span>
+        <span class="filter-label">LATEST CATALOG</span>
+      </div>
+    </section>
+    <section id="games" class="games" aria-live="polite">
+      <div class="loading">Loading games…</div>
+    </section>
+    <footer><span>PS5 CHEAT LIBRARY</span><span>Files are provided as-is. Always check compatibility.</span></footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
