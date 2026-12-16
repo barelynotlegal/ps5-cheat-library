@@ -1,0 +1,19 @@
+[
+  {
+    "name": "Rayman Legends Retold",
+    "titleId": "PPSA34056",
+    "version": "01.000.000",
+    "file": "cheats/PPSA34056.json",
+    "cheats": [
+      {"name":"Infinite Health","patches":1},
+      {"name":"Max Lums On Pickup","patches":2},
+      {"name":"Own All Costumes","patches":2},
+      {"name":"Freeze Timer (Invaded)","patches":1},
+      {"name":"Free Camera","patches":2},
+      {"name":"Game Speed x2","patches":2},
+      {"name":"Game Speed x0.5","patches":2},
+      {"name":"Switch Perspective (Orthographic)","patches":2},
+      {"name":"Freeze Character","patches":1}
+    ]
+  }
+]
