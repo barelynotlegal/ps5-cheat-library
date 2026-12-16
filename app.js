@@ -54,7 +54,7 @@ function render(list) {
     const renderVersionPanel = version => {
       const cheats = Array.isArray(version.cheats) ? version.cheats : [];
       const preview = cheats.slice(0,4).map(c =>
-        '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
+        '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span></div>'
       ).join("");
       const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
       return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
@@ -202,7 +202,7 @@ gamesEl.addEventListener("click", event => {
   const panels = game.versions.map(version => {
     const cheats = Array.isArray(version.cheats) ? version.cheats : [];
     const preview = cheats.slice(0,4).map(c =>
-      '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
+      '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span></div>'
     ).join("");
     const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
     return '<details class="version-panel"><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
