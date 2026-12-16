@@ -8,6 +8,39 @@ function escapeHtml(value="") {
   return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 
+function compareVersions(a, b) {
+  const left = String(a || "Unknown").split(/[.\\-_]/).map(part => Number(part) || 0);
+  const right = String(b || "Unknown").split(/[.\\-_]/).map(part => Number(part) || 0);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (right[i] || 0) - (left[i] || 0);
+    if (difference) return difference;
+  }
+  return String(b).localeCompare(String(a));
+}
+
+function groupGames(files) {
+  const groups = new Map();
+  for (const file of files) {
+    const key = file.titleId || file.name.toLowerCase();
+    if (!groups.has(key)) {
+      groups.set(key, {
+        name: file.name,
+        titleId: file.titleId,
+        cover: file.cover,
+        versions: []
+      });
+    }
+    const game = groups.get(key);
+    game.versions.push(file);
+    if (!game.cover && file.cover) game.cover = file.cover;
+    if ((!game.name || game.name === game.titleId) && file.name) game.name = file.name;
+  }
+  return [...groups.values()].map(game => {
+    game.versions.sort((a, b) => compareVersions(a.version, b.version));
+    return game;
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function render(list) {
   countEl.textContent = list.length + (list.length === 1 ? " GAME" : " GAMES");
   if (!list.length) {
@@ -15,15 +48,18 @@ function render(list) {
     return;
   }
   gamesEl.innerHTML = list.map(game => {
-    const cheats = Array.isArray(game.cheats) ? game.cheats : [];
-    const preview = cheats.slice(0,4).map(c =>
-      '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
-    ).join("");
-    const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
-    const download = '<a class="button primary" href="'+escapeHtml(game.file)+'" download>Download JSON ↓</a>';
-    const localCover = './images/' + encodeURIComponent(game.titleId) + '.webp';
+    const totalCheats = game.versions.reduce((sum, version) => sum + version.cheats.length, 0);
+    const localCover = './images/' + encodeURIComponent(game.titleId || "") + '.webp';
     const cover = game.cover || localCover;
-    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+cheats.length+' cheats · '+escapeHtml(game.titleId)+' · v'+escapeHtml(game.version || "Unknown")+'</span></div></div></div></div><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions">'+download+'<a class="button secondary" href="'+escapeHtml(game.file)+'" target="_blank" rel="noopener">View file</a></div></article>';
+    const versions = game.versions.map((version, index) => {
+      const cheats = Array.isArray(version.cheats) ? version.cheats : [];
+      const preview = cheats.slice(0,4).map(c =>
+        '<div class="cheat-row"><span>'+escapeHtml(c.name)+'</span><span>'+escapeHtml(c.patches)+' patches</span></div>'
+      ).join("");
+      const extra = cheats.length > 4 ? '<div class="cheat-row"><span>+'+(cheats.length-4)+' more cheats</span><span></span></div>' : "";
+      return '<details class="version-panel"'+(game.versions.length === 1 ? ' open' : '')+'><summary><span>Version '+escapeHtml(version.version || "Unknown")+'</span><span>'+cheats.length+' cheats</span></summary><div class="version-content"><div class="cheat-list">'+(preview || '<div class="cheat-row"><span>No cheat entries found</span></div>')+extra+'</div><div class="card-actions"><a class="button primary" href="'+escapeHtml(version.file)+'" download>Download JSON ↓</a><a class="button secondary" href="'+escapeHtml(version.file)+'" target="_blank" rel="noopener">View file</a></div></div></details>';
+    }).join("");
+    return '<article class="game-card"><div class="game-head"><div class="game-identity"><img class="game-cover" src="'+escapeHtml(cover)+'" alt="'+escapeHtml(game.name)+' cover art" loading="lazy" onerror="if(this.dataset.fallback){this.onerror=null;this.src=this.dataset.fallback}else{this.hidden=true}" data-fallback="'+escapeHtml(localCover)+'"><div class="game-title"><h2>'+escapeHtml(game.name)+'</h2><div class="game-meta"><span class="game-summary">'+totalCheats+' cheats · '+escapeHtml(game.titleId || "Title ID unavailable")+' · '+game.versions.length+' '+(game.versions.length === 1 ? 'version' : 'versions')+'</span></div></div></div></div><div class="version-list">'+versions+'</div></article>';
   }).join("");
 }
 
@@ -139,7 +175,7 @@ async function start() {
     const files = await response.json();
     const jsonFiles = files.filter(file => file.type === "file" && file.name.toLowerCase().endsWith(".json"));
     const results = await Promise.allSettled(jsonFiles.map(loadGame));
-    catalog = results.filter(result => result.status === "fulfilled").map(result => result.value);
+    catalog = groupGames(results.filter(result => result.status === "fulfilled").map(result => result.value));
     const failed = results.length - catalog.length;
     catalog.sort((a,b) => a.name.localeCompare(b.name) || a.titleId.localeCompare(b.titleId));
     render(catalog);
@@ -153,7 +189,7 @@ async function start() {
 
 searchEl.addEventListener("input", () => {
   const q = searchEl.value.trim().toLowerCase();
-  render(catalog.filter(g => [g.name,g.titleId,g.version,...(g.cheats||[]).map(c=>c.name)].join(" ").toLowerCase().includes(q)));
+  render(catalog.map(g => ({...g, versions: g.versions.filter(v => [v.version,...(v.cheats||[]).map(c=>c.name)].join(" ").toLowerCase().includes(q) || [g.name,g.titleId].join(" ").toLowerCase().includes(q))})).filter(g => g.versions.length));
 });
 document.addEventListener("keydown", e => {
   if (e.key === "/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) {
