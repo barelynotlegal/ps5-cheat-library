@@ -48,7 +48,11 @@ async function loadCoverDatabase(url) {
       const ids = [game.titleId, ...(Array.isArray(game.allTitleIds) ? game.allTitleIds : [])];
       for (const rawId of ids) {
         const id = String(rawId || "").trim().toUpperCase().replace(/_00$/, "");
-        if (/^(PPSA\d{5}|CUSA\d{5})$/.test(id)) titleCovers[id] ||= game.cover;
+        if (/^(PPSA\d{5}|CUSA\d{5})$/.test(id)) {
+          // Use the same catalogue to resolve both the game's display name and its cover.
+          if (game.name) titleNames[id] ||= game.name;
+          if (game.cover) titleCovers[id] ||= game.cover;
+        }
       }
     }
   } catch (error) {
