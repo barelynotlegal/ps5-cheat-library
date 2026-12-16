@@ -218,6 +218,22 @@ gamesEl.addEventListener("click", event => {
 document.addEventListener("click", async event => {
   const button = event.target.closest(".zip-download");
   if (!button) return;
+
+  // The PS5 browser may block a download triggered after asynchronous ZIP
+  // generation. Prepare on the first tap, then start it on a second real tap.
+  if (button._zipBlob) {
+    const url = URL.createObjectURL(button._zipBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = button._zipFilename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    button.textContent = "Download started";
+    return;
+  }
+
   const originalText = button.textContent;
   button.disabled = true;
   button.textContent = "Preparing ZIP...";
@@ -229,18 +245,11 @@ document.addEventListener("click", async event => {
     const zip = new JSZip();
     const filename = button.dataset.file.split("/").pop();
     zip.file(filename, content);
-    const archive = await zip.generateAsync({type:"blob"});
-    const url = URL.createObjectURL(archive);
-    const link = document.createElement("a");
-    link.href = url;
+    button._zipBlob = await zip.generateAsync({type:"blob"});
     const safeGame = (button.dataset.game || "PS5-Cheats").replace(/[^a-z0-9_-]+/gi,"_");
     const safeVersion = (button.dataset.version || "Unknown").replace(/[^a-z0-9._-]+/g,"_");
-    link.download = safeGame + "_" + safeVersion + ".zip";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    button.textContent = "ZIP ready!";
+    button._zipFilename = safeGame + "_" + safeVersion + ".zip";
+    button.textContent = "Tap to download ZIP";
   } catch (error) {
     alert("ZIP download failed: " + error.message);
     button.textContent = originalText;
