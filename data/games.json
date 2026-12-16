@@ -3,7 +3,7 @@
     "name": "Rayman Legends Retold",
     "titleId": "PPSA34056",
     "version": "01.000.000",
-    "file": "cheats/PPSA34056.json",
+    "file": "cheats/PPSA34056_01.000.000.json",
     "cheats": [
       {"name":"Infinite Health","patches":1},
       {"name":"Max Lums On Pickup","patches":2},
